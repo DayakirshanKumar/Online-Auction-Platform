@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Auction Platform</title>
+  <link rel="stylesheet" href="Project_style.css" />
+  <script src="Project_script.js" defer></script>
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand" id="brandHomeBtn">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 5.5 18.5 9.5"/>
+            <path d="m11 9 4-4a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1l-4 4"/>
+            <path d="m12 10-7.5 7.5a1.5 1.5 0 0 0 2.1 2.1L14 12"/>
+            <path d="M3 21h9"/>
+          </svg>
+        </span>
+        <span class="brand-text"><strong>Online Auction Platform</strong></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <button class="nav-link active" data-view="explore">Explore</button>
+        <button class="nav-link" data-view="activity">My Activity</button>
+        <button class="nav-link hidden" data-view="admin" id="adminNavBtn">Admin Panel</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" id="openWatchlistBtn" title="Watchlist" aria-label="Open Watchlist">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <span class="badge" id="watchlistBadge">0</span>
+        </button>
+
+        <button class="icon-btn" id="openCartBtn" title="Cart & Won Lots" aria-label="Open Cart">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+          <span class="badge badge-gold" id="cartBadge">0</span>
+        </button>
+
+        <div id="authArea">
+          <button class="btn btn-primary btn-sm" id="openAuthBtn">Login / Sign Up</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- EXPLORE VIEW -->
+  <main id="exploreView" class="view-section">
+    <!-- Top Search & Filter Toolbar (Directly beneath sticky header) -->
+    <section class="filter-toolbar" aria-label="Search and filter auctions">
+      <div class="container">
+        <div class="filter-row">
+          <div class="search-box">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search watches, electronics, art, sellers..." autocomplete="off" />
+            <button class="clear-search hidden" id="clearSearchBtn" aria-label="Clear search">&times;</button>
+          </div>
+
+          <div class="filter-controls">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="all">All Status</option>
+              <option value="live">Live Only</option>
+              <option value="ending">Ending Soon (&lt; 15m)</option>
+              <option value="ended">Ended</option>
+            </select>
+
+            <div class="price-filter">
+              <span class="rupee-prefix">Max &#8377;</span>
+              <input type="number" id="maxPriceFilter" placeholder="Any" min="0" step="1000" aria-label="Maximum bid price in INR" />
+            </div>
+
+            <select id="sortSelect" aria-label="Sort auctions">
+              <option value="ending-soon">Sort: Ending Soonest</option>
+              <option value="price-low">Sort: Price Low to High</option>
+              <option value="price-high">Sort: Price High to Low</option>
+              <option value="most-bids">Sort: Most Bids</option>
+              <option value="top-rated">Sort: Highest Rated</option>
+            </select>
+
+            <button class="btn btn-ghost btn-sm" id="resetFiltersBtn">Reset</button>
+          </div>
+        </div>
+
+        <!-- Horizontally Scrollable Category Pills -->
+        <div class="category-pills" id="categoryPills" role="tablist" aria-label="Auction categories">
+          <!-- Populated by script.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Live Stats Strip -->
+    <section class="stats-strip-wrap">
+      <div class="container">
+        <div class="stats-strip">
+          <div class="stats-group">
+            <span class="stat-pill"><span class="live-dot"></span> <strong id="statLiveCount">0</strong> Live Lots</span>
+            <span class="stat-divider">|</span>
+            <span class="stat-pill"><strong id="statTotalBids">0</strong> Total Bids</span>
+            <span class="stat-divider">|</span>
+            <span class="stat-pill">Catalogue Value: <strong id="statTotalValue">&#8377;0</strong></span>
+          </div>
+          <div class="stats-right">
+            <span id="resultsCountText">Showing 0 items</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auction Catalogue Grid -->
+    <section class="catalogue-section">
+      <div class="container">
+        <div class="auction-grid" id="auctionGrid">
+          <!-- Cards populated by script.js -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyCatalogue">
+          <h3>No matching auctions found</h3>
+          <p>Try adjusting your search keywords, category, or maximum price filter.</p>
+          <button class="btn btn-primary" id="emptyResetBtn">Clear All Filters</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MY ACTIVITY VIEW -->
+  <section id="activityView" class="view-section hidden">
+    <div class="container page-pad">
+      <div class="section-header">
+        <div>
+          <h1>My Activity</h1>
+          <p class="muted">Track your active bids, confirmed orders, and saved watchlist.</p>
+        </div>
+        <button class="btn btn-outline btn-sm" data-view="explore">&larr; Back to Auctions</button>
+      </div>
+
+      <div id="activityAuthGate" class="empty-state hidden">
+        <h3>Sign in to view your activity</h3>
+        <p>Log in to track your live bids, won auctions, and order history.</p>
+        <button class="btn btn-primary" id="activityLoginBtn">Login / Sign Up</button>
+      </div>
+
+      <div id="activityContent" class="hidden">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-activity-tab="bids">My Bids (<span id="myBidsCount">0</span>)</button>
+          <button class="tab-btn" data-activity-tab="orders">My Orders (<span id="myOrdersCount">0</span>)</button>
+        </div>
+
+        <div id="myBidsPane" class="activity-pane"></div>
+        <div id="myOrdersPane" class="activity-pane hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN CRUD DASHBOARD VIEW -->
+  <section id="adminView" class="view-section hidden">
+    <div class="container page-pad">
+      <div class="section-header">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p class="muted">Manage auction lots, settle live auctions early, and monitor platform volume.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-outline btn-sm" id="resetDemoBtn">Reset Demo Data</button>
+          <button class="btn btn-primary btn-sm" id="openCreateLotBtn">+ Add New Lot</button>
+        </div>
+      </div>
+
+      <!-- Admin KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Catalogue Lots</span>
+          <strong class="kpi-value" id="kpiTotalLots">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Live Auctions</span>
+          <strong class="kpi-value text-green" id="kpiLiveLots">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Bids Placed</span>
+          <strong class="kpi-value" id="kpiTotalBids">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Platform Volume (INR)</span>
+          <strong class="kpi-value text-gold" id="kpiVolume">&#8377;0</strong>
+        </div>
+      </div>
+
+      <!-- Admin Table -->
+      <div class="table-card">
+        <div class="table-toolbar">
+          <input type="text" id="adminSearchInput" placeholder="Filter lots by title or category..." />
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Lot</th>
+                <th>Category</th>
+                <th>Current Bid</th>
+                <th>Bids</th>
+                <th>Status / Timer</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody">
+              <!-- Populated by script.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT DETAILS & BIDDING MODAL -->
+  <div class="modal-backdrop hidden" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal modal-lg">
+      <button class="modal-close" data-close-modal="detailModal" aria-label="Close">&times;</button>
+      <div class="detail-layout">
+        <div class="detail-left">
+          <div class="detail-art" id="detailArt"></div>
+          <div class="detail-meta-grid">
+            <div class="meta-box">
+              <span class="meta-label">Seller</span>
+              <strong id="detailSeller">-</strong>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Condition</span>
+              <strong id="detailCondition">-</strong>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Starting Bid</span>
+              <strong id="detailStartPrice">&#8377;0</strong>
+            </div>
+            <div class="meta-box">
+              <span class="meta-label">Min Increment</span>
+              <strong id="detailIncrement">&#8377;500</strong>
+            </div>
+          </div>
+
+          <!-- Reviews Section -->
+          <div class="reviews-box">
+            <div class="reviews-head">
+              <h3>Seller &amp; Lot Reviews</h3>
+              <span class="rating-pill" id="detailAvgRating">&#9733; 0.0 (0)</span>
+            </div>
+            <div class="reviews-list" id="detailReviewsList"></div>
+            <form id="reviewForm" class="review-form" novalidate>
+              <div class="review-form-row">
+                <label for="reviewRating">Rating</label>
+                <select id="reviewRating">
+                  <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5)</option>
+                  <option value="4">&#9733;&#9733;&#9733;&#9733; (4)</option>
+                  <option value="3">&#9733;&#9733;&#9733; (3)</option>
+                  <option value="2">&#9733;&#9733; (2)</option>
+                  <option value="1">&#9733; (1)</option>
+                </select>
+              </div>
+              <textarea id="reviewComment" rows="2" placeholder="Share your experience or authenticity feedback..."></textarea>
+              <span class="form-error" id="reviewError"></span>
+              <button type="submit" class="btn btn-outline btn-sm">Submit Review</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="detail-right">
+          <div class="detail-badges">
+            <span class="pill pill-cat" id="detailCategory">Category</span>
+            <span class="pill" id="detailStatusBadge">Live</span>
+          </div>
+          <h2 id="detailTitle">Item Title</h2>
+          <p class="detail-desc" id="detailDesc"></p>
+
+          <div class="bid-panel">
+            <div class="bid-panel-top">
+              <div>
+                <span class="muted small">Current Highest Bid</span>
+                <div class="current-bid-big" id="detailCurrentBid">&#8377;0</div>
+                <span class="small muted" id="detailLeader">No bids yet</span>
+              </div>
+              <div class="timer-box">
+                <span class="muted small">Time Remaining</span>
+                <div class="timer-big" id="detailTimer">00:00:00</div>
+              </div>
+            </div>
+
+            <form id="bidForm" class="bid-form" novalidate>
+              <div class="quick-bids">
+                <button type="button" class="quick-bid-btn" data-inc="500">+&#8377;500</button>
+                <button type="button" class="quick-bid-btn" data-inc="1000">+&#8377;1,000</button>
+                <button type="button" class="quick-bid-btn" data-inc="2500">+&#8377;2,500</button>
+              </div>
+              <div class="bid-input-row">
+                <div class="input-prefix-wrap">
+                  <span>&#8377;</span>
+                  <input type="number" id="bidAmountInput" placeholder="Enter your bid" min="1" />
+                </div>
+                <button type="submit" class="btn btn-gold" id="placeBidSubmitBtn">Place Bid</button>
+              </div>
+              <span class="form-error" id="bidError"></span>
+            </form>
+
+            <div class="detail-secondary-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="detailWatchBtn">Add to Watchlist</button>
+            </div>
+          </div>
+
+          <div class="history-box">
+            <h3>Live Bid History (<span id="detailBidCount">0</span>)</h3>
+            <ul class="bid-history-list" id="detailBidHistory"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION MODAL -->
+  <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal modal-sm">
+      <button class="modal-close" data-close-modal="authModal" aria-label="Close">&times;</button>
+      <h2 id="authModalTitle">Welcome to BidCraft</h2>
+      <p class="muted small">Sign in to place bids, manage your watchlist, or access Admin tools.</p>
+
+      <div class="tabs-bar compact">
+        <button class="tab-btn active" data-auth-tab="login">Login</button>
+        <button class="tab-btn" data-auth-tab="register">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="stack-form" novalidate>
+        <div class="demo-fill-row">
+          <button type="button" class="btn btn-ghost btn-xs" id="fillDemoUser">Quick Fill: Demo User</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="fillDemoAdmin">Quick Fill: Demo Admin</button>
+        </div>
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" />
+          <span class="form-error" id="loginEmailErr"></span>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" />
+          <span class="form-error" id="loginPassErr"></span>
+        </div>
+        <span class="form-error" id="loginGlobalErr"></span>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="stack-form hidden" novalidate>
+        <div class="form-group">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" placeholder="e.g. Aarav Sharma" />
+          <span class="form-error" id="regNameErr"></span>
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" placeholder="you@example.com" />
+          <span class="form-error" id="regEmailErr"></span>
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Password (min 6 chars)</label>
+          <input type="password" id="regPassword" placeholder="Create password" />
+          <span class="form-error" id="regPassErr"></span>
+        </div>
+        <div class="form-group">
+          <label for="regConfirm">Confirm Password</label>
+          <input type="password" id="regConfirm" placeholder="Repeat password" />
+          <span class="form-error" id="regConfirmErr"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER DRAWER (CART & WATCHLIST) -->
+  <div class="drawer-backdrop hidden" id="sideDrawer" role="dialog" aria-modal="true" aria-label="Cart and Watchlist">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div class="drawer-tabs">
+          <button class="drawer-tab active" data-drawer-tab="cart">Cart (<span id="drawerCartCount">0</span>)</button>
+          <button class="drawer-tab" data-drawer-tab="watchlist">Watchlist (<span id="drawerWatchCount">0</span>)</button>
+        </div>
+        <button class="modal-close inline-close" id="closeDrawerBtn" aria-label="Close drawer">&times;</button>
+      </div>
+
+      <div class="drawer-body" id="drawerCartBody"></div>
+      <div class="drawer-body hidden" id="drawerWatchBody"></div>
+
+      <div class="drawer-footer" id="drawerCartFooter">
+        <div class="summary-line">
+          <span>Won Items Subtotal</span>
+          <strong id="drawerSubtotal">&#8377;0</strong>
+        </div>
+        <button class="btn btn-gold btn-full" id="proceedCheckoutBtn">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="modal-backdrop hidden" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal modal-md">
+      <button class="modal-close" data-close-modal="checkoutModal" aria-label="Close">&times;</button>
+      <h2 id="checkoutTitle">Secure Checkout</h2>
+      <p class="muted small">Complete shipping and payment details for your won auction lots.</p>
+
+      <div id="checkoutFormWrap">
+        <div class="checkout-summary" id="checkoutSummaryBox"></div>
+
+        <form id="checkoutForm" class="stack-form" novalidate>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="shipName">Recipient Full Name</label>
+              <input type="text" id="shipName" placeholder="Full Name" />
+              <span class="form-error" id="shipNameErr"></span>
+            </div>
+            <div class="form-group">
+              <label for="shipPhone">Mobile Number (10 digits)</label>
+              <input type="tel" id="shipPhone" placeholder="9876543210" maxlength="10" />
+              <span class="form-error" id="shipPhoneErr"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="shipAddress">Street Address &amp; Landmark</label>
+            <input type="text" id="shipAddress" placeholder="Flat / House No., Street, Area" />
+            <span class="form-error" id="shipAddressErr"></span>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="shipCity">City</label>
+              <input type="text" id="shipCity" placeholder="Jaipur" />
+              <span class="form-error" id="shipCityErr"></span>
+            </div>
+            <div class="form-group">
+              <label for="shipState">State</label>
+              <input type="text" id="shipState" placeholder="Rajasthan" />
+              <span class="form-error" id="shipStateErr"></span>
+            </div>
+            <div class="form-group">
+              <label for="shipPin">PIN Code</label>
+              <input type="text" id="shipPin" placeholder="302001" maxlength="6" />
+              <span class="form-error" id="shipPinErr"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Payment Method</label>
+            <div class="pay-methods">
+              <label class="pay-option">
+                <input type="radio" name="payMethod" value="UPI" checked />
+                <span>UPI</span>
+              </label>
+              <label class="pay-option">
+                <input type="radio" name="payMethod" value="Card" />
+                <span>Debit / Credit Card</span>
+              </label>
+              <label class="pay-option">
+                <input type="radio" name="payMethod" value="NetBanking" />
+                <span>Net Banking</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="payFieldsUPI" class="form-group">
+            <label for="upiId">UPI ID</label>
+            <input type="text" id="upiId" placeholder="yourname@okaxis" />
+            <span class="form-error" id="upiErr"></span>
+          </div>
+
+          <div id="payFieldsCard" class="form-grid-3 hidden">
+            <div class="form-group span-2">
+              <label for="cardNumber">Card Number (16 digits)</label>
+              <input type="text" id="cardNumber" placeholder="4111222233334444" maxlength="16" />
+              <span class="form-error" id="cardErr"></span>
+            </div>
+            <div class="form-group">
+              <label for="cardCvv">CVV</label>
+              <input type="password" id="cardCvv" placeholder="123" maxlength="3" />
+              <span class="form-error" id="cvvErr"></span>
+            </div>
+          </div>
+
+          <div id="payFieldsBank" class="form-group hidden">
+            <label for="bankSelect">Select Indian Bank</label>
+            <select id="bankSelect">
+              <option value="SBI">State Bank of India (SBI)</option>
+              <option value="HDFC">HDFC Bank</option>
+              <option value="ICICI">ICICI Bank</option>
+              <option value="Axis">Axis Bank</option>
+              <option value="Kotak">Kotak Mahindra Bank</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-gold btn-full">Confirm &amp; Pay</button>
+        </form>
+      </div>
+
+      <div id="checkoutSuccessBox" class="empty-state hidden">
+        <div class="success-check">&#10003;</div>
+        <h3>Order Confirmed!</h3>
+        <p id="checkoutSuccessMsg"></p>
+        <button class="btn btn-primary" id="viewOrdersAfterCheckout">View My Orders</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CREATE / EDIT LOT MODAL -->
+  <div class="modal-backdrop hidden" id="lotModal" role="dialog" aria-modal="true" aria-labelledby="lotModalTitle">
+    <div class="modal modal-md">
+      <button class="modal-close" data-close-modal="lotModal" aria-label="Close">&times;</button>
+      <h2 id="lotModalTitle">Add New Auction Lot</h2>
+
+      <form id="lotForm" class="stack-form" novalidate>
+        <input type="hidden" id="lotEditId" />
+
+        <div class="form-group">
+          <label for="lotTitle">Item Title</label>
+          <input type="text" id="lotTitle" placeholder="e.g. Vintage HMT Pilot Mechanical Watch" />
+          <span class="form-error" id="lotTitleErr"></span>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="lotCategory">Category</label>
+            <select id="lotCategory">
+              <option value="Watches">Watches</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Collectibles">Collectibles</option>
+              <option value="Art & Decor">Art &amp; Decor</option>
+              <option value="Automobiles">Automobiles</option>
+              <option value="Jewellery">Jewellery</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="lotCondition">Condition</label>
+            <select id="lotCondition">
+              <option value="Mint / Sealed">Mint / Sealed</option>
+              <option value="Excellent">Excellent</option>
+              <option value="Vintage Restored">Vintage Restored</option>
+              <option value="Pre-owned">Pre-owned</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="lotStartBid">Starting Bid (&#8377;)</label>
+            <input type="number" id="lotStartBid" min="100" step="100" placeholder="5000" />
+            <span class="form-error" id="lotStartBidErr"></span>
+          </div>
+          <div class="form-group">
+            <label for="lotMinInc">Min Increment (&#8377;)</label>
+            <input type="number" id="lotMinInc" min="100" step="100" value="500" />
+            <span class="form-error" id="lotMinIncErr"></span>
+          </div>
+          <div class="form-group">
+            <label for="lotDuration">Duration (Mins)</label>
+            <input type="number" id="lotDuration" min="5" max="10080" value="60" />
+            <span class="form-error" id="lotDurationErr"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="lotSeller">Verified Seller Name</label>
+          <input type="text" id="lotSeller" placeholder="e.g. Jaipur Heritage Vault" />
+          <span class="form-error" id="lotSellerErr"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="lotDescription">Description</label>
+          <textarea id="lotDescription" rows="3" placeholder="Provide provenance, specs, and authenticity details..."></textarea>
+          <span class="form-error" id="lotDescErr"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="lotSaveBtn">Save Auction Lot</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 BidCraft India &mdash; Curated Online Auctions</span>
+      <span class="muted small">Demo User: user@bidcraft.in / user123 &bull; Admin: admin@bidcraft.in / admin123</span>
+    </div>
+  </footer>
+
+  
+</body>
+</html>
